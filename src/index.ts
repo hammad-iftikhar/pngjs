@@ -1,5 +1,5 @@
 import fs from 'fs';
-import Chunk from './chunks/index.js';
+import IHDR from './chunks/IHDR.js';
 
 const PNG_SIGNATURE: number[] = [137, 80, 78, 71, 13, 10, 26, 10];
 
@@ -15,13 +15,9 @@ class PNG {
 
         if (!this.verifySignature()) throw new Error(`"${filepath}" is not a PNG file`);
 
-        let chunkDataSize = this.buffer.readInt32BE(this.currentIndex);
+        let chunk = IHDR.from(this.buffer, this.currentIndex);
 
-        let chunkLength = Chunk.calculateLength(chunkDataSize);
-
-        let chunk = new Chunk(this.buffer.subarray(this.currentIndex, this.currentIndex + chunkLength));
-
-        this.currentIndex += chunkLength;
+        this.currentIndex += chunk.length;
 
         chunk.print();
 

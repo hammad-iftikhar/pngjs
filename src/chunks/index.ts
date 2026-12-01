@@ -2,17 +2,25 @@ import { crc32 } from "node:zlib";
 
 export default class Chunk {
 
-    private buffer: Buffer;
-    private type: string;
-    private data: Buffer;
+    protected buffer: Buffer;
+    protected type: string;
+    protected data: Buffer;
     public static SIZE = {
         length: 4,
         type: 4,
         crc: 4
     };
 
-    public static calculateLength(chunkDataSize: number): number {
+    private static calculateLength(chunkDataSize: number): number {
         return this.SIZE.length + this.SIZE.type + chunkDataSize + this.SIZE.crc;
+    }
+
+    public static from<T extends typeof Chunk>(this: T, buffer: Buffer, index: number): InstanceType<T> {
+        let chunkDataSize = buffer.readInt32BE(index);
+
+        let chunkLength = this.calculateLength(chunkDataSize);
+
+        return new this(buffer.subarray(index, index + chunkLength)) as InstanceType<T>;
     }
 
     private checkCRC32() {
@@ -37,7 +45,11 @@ export default class Chunk {
         this.data = buffer.subarray(currentIndex, buffer.length - Chunk.SIZE.crc);
     }
 
-    print() {
+    get length(): number {
+        return Chunk.calculateLength(this.data.length);
+    }
+
+    print(): void {
         console.log(`Chunk: `, this.buffer);
         console.log(`Chunk Type: ${this.type}`)
         console.log("Chunk Data: ", this.data);
