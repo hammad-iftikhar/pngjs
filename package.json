@@ -1,0 +1,17 @@
+{
+  "name": "pngjs",
+  "version": "1.0.0",
+  "description": "",
+  "license": "ISC",
+  "author": "Hammad Iftikhar",
+  "type": "module",
+  "main": "index.ts",
+  "scripts": {
+    "run": "node index.ts",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "typescript": "^7.0.2"
+  }
+}
