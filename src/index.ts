@@ -1,8 +1,29 @@
 import fs from 'fs';
 
-let buffer = fs.readFileSync('test.png');
+class PNG {
 
-for (let i = 0; i < 8; i++) {
-    const element = buffer.readInt8(i);
-    console.log(element);
+    private buffer: Buffer;
+    private PNGSignature: number[] = [137, 80, 78, 71, 13, 10, 26, 10];
+
+    constructor(filepath: string) {
+        if (!fs.existsSync(filepath)) throw new Error(`File "${filepath}" not found`);
+
+        this.buffer = fs.readFileSync(filepath);
+
+        if (!this.verifySignature()) throw new Error(`"${filepath}" is not a PNG file`);
+    }
+
+    private verifySignature() {
+        for (let i = 0; i < 8; i++) {
+            const element = this.buffer.at(i);
+
+            if (element !== this.PNGSignature[i]) {
+                return false;
+            }
+        }
+
+        return true;
+    }
 }
+
+let png = new PNG('test.png');
