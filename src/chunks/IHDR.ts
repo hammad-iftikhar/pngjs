@@ -15,9 +15,9 @@ export default class IHDR extends Chunk {
 
         let index = 0;
 
-        this.width = this.data.readInt32BE(index);
+        this.width = this.data.readUInt32BE(index);
         index += 4;
-        this.height = this.data.readInt32BE(index);
+        this.height = this.data.readUInt32BE(index);
         index += 4;
         this.bitDepth = this.data.readInt8(index);
         index += 1;
