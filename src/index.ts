@@ -1,5 +1,6 @@
 import fs from 'fs';
 import IHDR from './chunks/IHDR.js';
+import Chunk from './chunks/index.js';
 
 const PNG_SIGNATURE: number[] = [137, 80, 78, 71, 13, 10, 26, 10];
 
@@ -7,6 +8,7 @@ class PNG {
 
     private buffer: Buffer;
     private currentIndex: number = 0;
+    private chunks: Chunk[] = [];
 
     constructor(filepath: string) {
         if (!fs.existsSync(filepath)) throw new Error(`File "${filepath}" not found`);
@@ -15,13 +17,17 @@ class PNG {
 
         if (!this.verifySignature()) throw new Error(`"${filepath}" is not a PNG file`);
 
-        let chunk = IHDR.from(this.buffer, this.currentIndex);
+        this.parseChunks();
+    }
 
-        this.currentIndex += chunk.length;
+    private parseChunks() {
 
-        chunk.print();
-
-        console.log(this.currentIndex);
+        for (; this.currentIndex < this.buffer.length;) {
+            let chunk = Chunk.from(this.buffer, this.currentIndex);
+            this.currentIndex += chunk.length;
+            chunk.print()
+            this.chunks.push(chunk);
+        }
     }
 
     private verifySignature() {
@@ -37,4 +43,4 @@ class PNG {
     }
 }
 
-let png = new PNG('test.png');
+let png = new PNG('test2.png');
