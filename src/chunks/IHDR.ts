@@ -1,4 +1,4 @@
-import Chunk from "./index.js";
+import Chunk from "./Chunk.js";
 
 export default class IHDR extends Chunk {
 
@@ -29,6 +29,16 @@ export default class IHDR extends Chunk {
         index += 1;
         this.interlaceMethod = this.data.readInt8(index);
         index += 1;
+
+        if (!this.validate()) throw new Error("Invalid IHDR chunk");
+    }
+
+    private validate() {
+        if (this.width <= 0 || this.height <= 0) {
+            return false;
+        }
+
+        return true;
     }
 
     override print() {
