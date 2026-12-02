@@ -1,18 +1,13 @@
+import Chunk from "./Chunk.js";
 import IHDR from "./IHDR.js";
-import type Chunk from "./Chunk.js";
 import PLTE from "./PLTE.js";
 
-interface ChunkFactory {
-    from(buffer: Buffer, index: number): Chunk;
-}
+const registry: Record<string, new (buffer: Buffer) => Chunk> = { IHDR, PLTE };
 
-const registry = {
-    IHDR: IHDR,
-    PLTE: PLTE,
-} satisfies Record<string, ChunkFactory>;
-
-export default function createChunk(name: string, buffer: Buffer, index: number): Chunk {
-    const cls = registry[name as keyof typeof registry];
-    if (!cls) throw new Error(`Unknown type: ${name}`);
-    return cls.from(buffer, index);
+export default function createChunk(buffer: Buffer, index: number): Chunk {
+    const { length, type, crc } = Chunk.SIZE;
+    const dataSize = buffer.readUInt32BE(index);
+    const name = buffer.toString("utf8", index + length, index + length + type);
+    const Cls = registry[name] ?? Chunk;
+    return new Cls(buffer.subarray(index, index + length + type + dataSize + crc));
 }

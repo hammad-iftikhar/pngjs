@@ -1,5 +1,5 @@
 import fs from 'fs';
-import { createChunk, IHDR, PLTE, Chunk, TYPES } from './chunks/index.js';
+import { createChunk, Chunk, IHDR } from './chunks/index.js';
 
 const PNG_SIGNATURE: number[] = [137, 80, 78, 71, 13, 10, 26, 10];
 
@@ -7,7 +7,7 @@ class PNG {
 
     private buffer: Buffer;
     private currentIndex: number = 0;
-    private chunks: Map<string, Chunk | IHDR> = new Map();
+    private chunks: Map<string, Chunk> = new Map();
 
     constructor(filepath: string) {
         if (!fs.existsSync(filepath)) throw new Error(`File "${filepath}" not found`);
@@ -24,11 +24,7 @@ class PNG {
     private parseChunks() {
 
         for (; this.currentIndex < this.buffer.length;) {
-            let chunk = Chunk.from(this.buffer, this.currentIndex);
-
-            if (TYPES.includes(chunk.type)) {
-                chunk = createChunk(chunk.type, this.buffer, this.currentIndex);
-            }
+            const chunk = createChunk(this.buffer, this.currentIndex);
 
             this.currentIndex += chunk.length;
             this.chunks.set(chunk.type, chunk);

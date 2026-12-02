@@ -15,14 +15,6 @@ export default class Chunk {
         return this.SIZE.length + this.SIZE.type + chunkDataSize + this.SIZE.crc;
     }
 
-    public static from(buffer: Buffer, index: number): Chunk {
-        let chunkDataSize = buffer.readInt32BE(index);
-
-        let chunkLength = this.calculateLength(chunkDataSize);
-
-        return new Chunk(buffer.subarray(index, index + chunkLength));
-    }
-
     private checkCRC32() {
         const calculated = crc32(this.buffer.subarray(Chunk.SIZE.length, -Chunk.SIZE.crc));
         const found = this.buffer.subarray(-Chunk.SIZE.crc).readUInt32BE();
