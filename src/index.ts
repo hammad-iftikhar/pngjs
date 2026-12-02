@@ -8,7 +8,7 @@ class PNG {
 
     private buffer: Buffer;
     private currentIndex: number = 0;
-    private chunks: Chunk[] = [];
+    private chunks: Map<string, Chunk> = new Map();
 
     constructor(filepath: string) {
         if (!fs.existsSync(filepath)) throw new Error(`File "${filepath}" not found`);
@@ -24,9 +24,14 @@ class PNG {
 
         for (; this.currentIndex < this.buffer.length;) {
             let chunk = Chunk.from(this.buffer, this.currentIndex);
+
+            switch (chunk.type) {
+                case "IHDR":
+                    chunk = IHDR.from(this.buffer, this.currentIndex);
+            }
+
             this.currentIndex += chunk.length;
-            chunk.print()
-            this.chunks.push(chunk);
+            this.chunks.set(chunk.type, chunk);
         }
     }
 

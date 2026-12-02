@@ -3,8 +3,8 @@ import { crc32 } from "node:zlib";
 export default class Chunk {
 
     protected buffer: Buffer;
-    protected type: string;
     protected data: Buffer;
+    public type: string;
     public static SIZE = {
         length: 4,
         type: 4,
