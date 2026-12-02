@@ -9,7 +9,7 @@ export default class PLTE extends Chunk {
     }
 
     private validate() {
-        if (this.length % 3 !== 0) return false;
+        if (this.dataSize % 3 !== 0) return false;
 
         return true;
     }

@@ -37,8 +37,12 @@ export default class Chunk {
         this.data = buffer.subarray(currentIndex, buffer.length - Chunk.SIZE.crc);
     }
 
-    get length(): number {
+    get size(): number {
         return Chunk.calculateLength(this.data.length);
+    }
+
+    get dataSize(): number {
+        return this.data.length;
     }
 
     print(): void {

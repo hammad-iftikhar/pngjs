@@ -7,7 +7,7 @@ class PNG {
 
     private buffer: Buffer;
     private currentIndex: number = 0;
-    private chunks: Map<string, Chunk> = new Map();
+    private chunks: Map<string, Chunk | Chunk[]> = new Map();
 
     constructor(filepath: string) {
         if (!fs.existsSync(filepath)) throw new Error(`File "${filepath}" not found`);
@@ -26,8 +26,19 @@ class PNG {
         for (; this.currentIndex < this.buffer.length;) {
             const chunk = createChunk(this.buffer, this.currentIndex);
 
-            this.currentIndex += chunk.length;
-            this.chunks.set(chunk.type, chunk);
+            this.currentIndex += chunk.size;
+
+            const existing = this.chunks.get(chunk.type);
+
+            if (existing) {
+                if (Array.isArray(existing)) {
+                    existing.push(chunk);
+                } else {
+                    this.chunks.set(chunk.type, [existing, chunk]);
+                }
+            } else {
+                this.chunks.set(chunk.type, chunk);
+            }
         }
     }
 
@@ -39,15 +50,13 @@ class PNG {
         if (
             !IHDR ||
             (IHDR.colorType == 3 && !this.chunks.get('PLTE')) ||
-            (IHDR.width <= 0 || IHDR.height <= 0) ||
             !this.chunks.get('IDAT') ||
             !this.chunks.get('IEND')
         ) {
             return false;
         }
 
-        console.log((this.chunks.get('PLTE')?.length || 0) / 3);
-        console.log(IHDR.bitDepth);
+        console.log(this.chunks.get('IDAT'));
 
         return true;
     }
