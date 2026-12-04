@@ -1,3 +1,4 @@
+import { ColorType, InterlaceMethod } from "../types.js";
 import Chunk from "./Chunk.js";
 
 export default class IHDR extends Chunk {
@@ -5,10 +6,10 @@ export default class IHDR extends Chunk {
     public width: number;
     public height: number;
     public bitDepth: number;
-    public colorType: number;
+    public colorType: ColorType;
     public compressionMethod: number;
     public filterMethod: number;
-    public interlaceMethod: number;
+    public interlaceMethod: InterlaceMethod;
 
     constructor(buffer: Buffer) {
         super(buffer);
@@ -17,17 +18,27 @@ export default class IHDR extends Chunk {
 
         this.width = this.data.readUInt32BE(index);
         index += 4;
+
         this.height = this.data.readUInt32BE(index);
         index += 4;
-        this.bitDepth = this.data.readInt8(index);
+
+        this.bitDepth = this.data.readUInt8(index);
         index += 1;
-        this.colorType = this.data.readInt8(index);
+
+        const colorType = this.data.readUInt8(index);
+        if (!(colorType in ColorType)) throw new Error(`Invalid color type: ${colorType}`);
+        this.colorType = colorType;
         index += 1;
-        this.compressionMethod = this.data.readInt8(index);
+
+        this.compressionMethod = this.data.readUInt8(index);
         index += 1;
-        this.filterMethod = this.data.readInt8(index);
+
+        this.filterMethod = this.data.readUInt8(index);
         index += 1;
-        this.interlaceMethod = this.data.readInt8(index);
+
+        const interlaceMethod = this.data.readUInt8(index);
+        if (!(interlaceMethod in InterlaceMethod)) throw new Error(`Invalid interlace method: ${interlaceMethod}`);
+        this.interlaceMethod = interlaceMethod;
         index += 1;
 
         if (!this.validate()) throw new Error("Invalid IHDR chunk");

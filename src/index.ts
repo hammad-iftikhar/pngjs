@@ -1,5 +1,6 @@
 import fs from 'fs';
 import { createChunk, Chunk, IHDR } from './chunks/index.js';
+import { ColorType } from './types.js';
 
 const PNG_SIGNATURE: number[] = [137, 80, 78, 71, 13, 10, 26, 10];
 
@@ -56,7 +57,8 @@ class PNG {
             return false;
         }
 
-        console.log(this.chunks.get('IDAT'));
+        console.log((this.chunks.get('IHDR') as IHDR));
+        console.log((this.chunks.get('IDAT') as Chunk[])[0]?.dataSize);
 
         return true;
     }
@@ -74,4 +76,4 @@ class PNG {
     }
 }
 
-let png = new PNG('test.png');
+let png = new PNG('multi_idat.png');
