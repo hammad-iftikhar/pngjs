@@ -1,7 +1,8 @@
 import fs from 'fs';
 import { createChunk, Chunk, IHDR } from './chunks/index.js';
-import { ColorType, InterlaceMethod } from './types.js';
+import { ColorType, FilterType, InterlaceMethod } from './types.js';
 import { Indexer, readBitsBE } from './helpers.js';
+import { CHANNELS } from './constants.js';
 import zlib from 'zlib';
 
 const PNG_SIGNATURE: number[] = [137, 80, 78, 71, 13, 10, 26, 10];
@@ -120,6 +121,69 @@ class PNG {
         }
     };
 
+    /** Bytes per unfiltered scanline (rows are padded to a byte boundary). */
+    private get rowBytes(): number {
+        return Math.ceil((this.width * CHANNELS[this.colorType] * this.bitDepth) / 8);
+    }
+
+    /**
+     * Reverse the per-scanline filters and strip the filter-type bytes.
+     * @param {Buffer} data - The inflated image data (filter byte + filtered row, per scanline).
+     * @returns {Buffer} The unfiltered rows, `rowBytes` each, with no filter bytes.
+     */
+    private unfilter(data: Buffer): Buffer {
+        if (this.interlaceMethod !== InterlaceMethod.Null) throw new Error('Interlaced PNGs are not supported');
+
+        const bitsPerPixel = CHANNELS[this.colorType] * this.bitDepth,
+            bytesPerPixel = Math.max(1, bitsPerPixel >> 3),
+            rowBytes = this.rowBytes,
+            out = Buffer.alloc(rowBytes * this.height);
+
+        if (data.length < (rowBytes + 1) * this.height) throw new Error('Image data is truncated');
+
+        for (let y = 0; y < this.height; y++) {
+
+            const src = y * (rowBytes + 1) + 1,
+                dst = y * rowBytes,
+                filter = data[src - 1]!;
+
+            for (let i = 0; i < rowBytes; i++) {
+                const a = i >= bytesPerPixel ? out[dst + i - bytesPerPixel]! : 0,                  // left
+                    b = y > 0 ? out[dst + i - rowBytes]! : 0,                  // up
+                    c = i >= bytesPerPixel && y > 0 ? out[dst + i - rowBytes - bytesPerPixel]! : 0; // up-left
+
+                let predictor: number;
+
+                if (filter === FilterType.None) {
+                    predictor = 0
+                }
+                else if (filter === FilterType.Sub) {
+                    predictor = a
+                }
+                else if (filter === FilterType.Up) {
+                    predictor = b
+                }
+                else if (filter === FilterType.Average) {
+                    predictor = (a + b) >> 1
+                }
+                else if (filter === FilterType.Paeth) {
+                    const p = a + b - c,
+                        pa = Math.abs(p - a),
+                        pb = Math.abs(p - b),
+                        pc = Math.abs(p - c);
+
+                    predictor = pa <= pb && pa <= pc ? a : pb <= pc ? b : c;
+                } else {
+                    throw new Error(`Unsupported filter type: ${filter}`)
+                };
+
+                out[dst + i] = (data[src + i]! + predictor) & 0xff;
+            }
+        }
+
+        return out;
+    }
+
     /**
      * Get the raw image data from the IDAT chunks, decompress it, and return it as a Buffer.
      * @returns {Buffer} The decompressed image data.
@@ -137,9 +201,10 @@ class PNG {
 
         rawData = this.decompressImageData(rawData);
 
+        rawData = this.unfilter(rawData);
+
         return rawData;
     }
-
 
     public getPixels(): Map<number, number[]> {
 
@@ -150,8 +215,11 @@ class PNG {
 
         const indexer = new Indexer(this.height);
 
-        for (let y = 1; y <= this.width; y++) {
-            for (let x = 1; x <= this.height; x++) {
+        for (let y = 1; y <= this.height; y++) {
+            // Each scanline starts on a byte boundary
+            currentIndex = (y - 1) * this.rowBytes * 8;
+
+            for (let x = 1; x <= this.width; x++) {
 
                 let data: number[] = [];
 
