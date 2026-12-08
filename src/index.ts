@@ -1,5 +1,5 @@
 import fs from 'fs';
-import { createChunk, Chunk, IHDR } from './chunks/index.js';
+import { createChunk, Chunk, IHDR, PLTE } from './chunks/index.js';
 import { ColorType, FilterType, InterlaceMethod } from './types.js';
 import { Indexer, readBitsBE } from './helpers.js';
 import { CHANNELS } from './constants.js';
@@ -215,6 +215,8 @@ class PNG {
 
         const indexer = new Indexer(this.height);
 
+        let PLTE = this.chunks.get('PLTE') as PLTE;
+
         for (let y = 1; y <= this.height; y++) {
             // Each scanline starts on a byte boundary
             currentIndex = (y - 1) * this.rowBytes * 8;
@@ -234,7 +236,12 @@ class PNG {
                     ];
                     currentIndex += (this.bitDepth * 3);
                 } else if (this.colorType === ColorType.IndexedColor) {
-                    // Unimplemented
+                    let rgb = PLTE.pallete.get(readBitsBE(imageData, currentIndex, this.bitDepth));
+
+                    if (!rgb) throw new Error('Invalid image data');
+
+                    data = rgb;
+                    currentIndex += this.bitDepth;
                 } else if (this.colorType === ColorType.GrayscaleWithAlpha) {
                     data = [
                         readBitsBE(imageData, currentIndex, this.bitDepth),
@@ -259,6 +266,4 @@ class PNG {
     }
 }
 
-let png = new PNG('multi_idat.png');
-
-console.log(png.getPixels().size);
+let png = new PNG('test2.png');
