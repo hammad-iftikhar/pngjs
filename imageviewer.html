@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html>
+<body>
+  <!-- ponytail: file picker instead of fetch(), so it works from file:// with no server -->
+  <input type="file" id="file" accept=".json" aria-label="PNG.test() JSON output (test.json)">
+  <p id="info"></p>
+  <canvas id="canvas" style="image-rendering: pixelated; border: 1px solid #ccc"></canvas>
+
+  <script>
+    // image = { width, height, maxValue?, pixels: [[g] | [g,a] | [r,g,b] | [r,g,b,a], ...] }
+    function toRGBA({ width, height, pixels, maxValue = 255 }) {
+      if (pixels.length !== width * height) throw new Error(`Expected ${width * height} pixels, got ${pixels.length}`);
+
+      const out = new Uint8ClampedArray(width * height * 4),
+        s = 255 / maxValue; // scales 1/2/4/16-bit samples to 8-bit
+
+      pixels.forEach((p, i) => {
+        const gray = p.length < 3,
+          alpha = p.length % 2 === 0 ? p[p.length - 1] * s : 255; // no alpha channel => opaque
+
+        out.set([p[0] * s, p[gray ? 0 : 1] * s, p[gray ? 0 : 2] * s, alpha], i * 4);
+      });
+
+      return new ImageData(out, width, height);
+    }
+
+    const canvas = document.getElementById('canvas'),
+      info = document.getElementById('info');
+
+    document.getElementById('file').onchange = async (e) => {
+      try {
+        const image = JSON.parse(await e.target.files[0].text());
+
+        canvas.width = image.width;
+        canvas.height = image.height;
+        canvas.getContext('2d').putImageData(toRGBA(image), 0, 0);
+        info.textContent = `${image.width} × ${image.height}`;
+      } catch (err) {
+        info.textContent = `Could not render: ${err.message}`;
+      }
+    };
+  </script>
+</body>
+</html>

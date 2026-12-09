@@ -53,6 +53,7 @@ export default class IHDR extends Chunk {
     }
 
     override print() {
+        super.print();
         console.log(`Width: `, this.width);
         console.log(`Height: `, this.height);
         console.log(`Bit Depth: `, this.bitDepth);
@@ -60,6 +61,5 @@ export default class IHDR extends Chunk {
         console.log(`Compression Method: `, this.compressionMethod);
         console.log(`Filter Method: `, this.filterMethod);
         console.log(`Interlace Method: `, this.interlaceMethod);
-        super.print();
     }
 }

@@ -1,5 +1,5 @@
 import fs from 'fs';
-import { createChunk, Chunk, IHDR, PLTE } from './chunks/index.js';
+import { createChunk, Chunk, IHDR, PLTE, tRNS } from './chunks/index.js';
 import { ColorType, FilterType, InterlaceMethod } from './types.js';
 import { readBitsBE } from './helpers.js';
 import { CHANNELS } from './constants.js';
@@ -219,6 +219,9 @@ class PNG {
 
         let PLTE = this.chunks.get('PLTE') as PLTE;
 
+        const alpha = (this.chunks.get('tRNS') as tRNS | undefined)?.getAlpha(this.colorType),
+            opaque = 2 ** this.bitDepth - 1;
+
         for (let y = 1; y <= this.height; y++) {
             // Each scanline starts on a byte boundary
             currentIndex = (y - 1) * this.rowBytes * 8;
@@ -228,36 +231,67 @@ class PNG {
                 let data: number[] = [];
 
                 if (this.colorType === ColorType.Grayscale) {
+
                     data = [readBitsBE(imageData, currentIndex, this.bitDepth)];
+
+                    if (alpha) {
+                        //  pixels become [gray, alpha] when alpha 0 where the sample equals the tRNS key and full opaque otherwise.
+                        data.push(data[0] === alpha[0] ? 0 : opaque);
+                    }
+
                     currentIndex += this.bitDepth;
+
                 } else if (this.colorType === ColorType.Truecolor) {
+
                     data = [
                         readBitsBE(imageData, currentIndex, this.bitDepth),
                         readBitsBE(imageData, currentIndex + this.bitDepth, this.bitDepth),
                         readBitsBE(imageData, currentIndex + (this.bitDepth * 2), this.bitDepth),
                     ];
+
+                    if (alpha) {
+                        // pixels become [r, g, b, alpha], transparent only when all three samples match the key.
+                        data.push(data.every((sample, i) => sample === alpha[i]) ? 0 : opaque)
+                    }
+
                     currentIndex += (this.bitDepth * 3);
+
                 } else if (this.colorType === ColorType.IndexedColor) {
-                    let rgb = PLTE.pallete.get(readBitsBE(imageData, currentIndex, this.bitDepth));
+
+                    const index = readBitsBE(imageData, currentIndex, this.bitDepth),
+                        rgb = PLTE.pallete.get(index);
 
                     if (!rgb) throw new Error('Invalid image data');
 
-                    data = rgb;
+                    data = [...rgb];
+
+                    if (alpha) {
+                        // alpha per palette index (0–255), with indices past the end of the tRNS opaque
+                        data.push(alpha[index] ?? 255);
+                    }
+
                     currentIndex += this.bitDepth;
+
                 } else if (this.colorType === ColorType.GrayscaleWithAlpha) {
+
                     data = [
                         readBitsBE(imageData, currentIndex, this.bitDepth),
                         readBitsBE(imageData, currentIndex + this.bitDepth, this.bitDepth)
                     ];
+
                     currentIndex += (this.bitDepth * 2);
+
                 } else if (this.colorType === ColorType.TruecolorWithAlpha) {
+
                     data = [
                         readBitsBE(imageData, currentIndex, this.bitDepth),
                         readBitsBE(imageData, currentIndex + this.bitDepth, this.bitDepth),
                         readBitsBE(imageData, currentIndex + (this.bitDepth * 2), this.bitDepth),
                         readBitsBE(imageData, currentIndex + (this.bitDepth * 3), this.bitDepth),
                     ];
+
                     currentIndex += (this.bitDepth * 4);
+
                 }
 
                 pixelData.push(data);
@@ -266,6 +300,18 @@ class PNG {
 
         return pixelData;
     }
+
+    public writeDataFile(filename: string) {
+        const data = {
+            width: this.width,
+            height: this.height,
+            maxValue: this.colorType === ColorType.IndexedColor ? 255 : 2 ** this.bitDepth - 1,
+            pixels: this.getPixels()
+        };
+        fs.writeFileSync(filename, JSON.stringify(data));
+    }
 }
 
-let png = new PNG('test2.png');
+let png = new PNG('IMG_1655.PNG');
+
+png.writeDataFile('test.json');
