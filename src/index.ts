@@ -1,5 +1,5 @@
 import fs from 'fs';
-import { createChunk, Chunk, IHDR, PLTE, tRNS } from './chunks/index.js';
+import { createChunk, Chunk, IHDR, PLTE, tRNS, iTXt } from './chunks/index.js';
 import { ColorType, FilterType, InterlaceMethod } from './types.js';
 import { readBitsBE } from './helpers.js';
 import { CHANNELS } from './constants.js';
@@ -41,6 +41,8 @@ class PNG {
         this.filterMethod = IHDR.filterMethod;
         this.bitDepth = IHDR.bitDepth;
         this.interlaceMethod = IHDR.interlaceMethod;
+
+        (this.chunks.get('iTXt') as iTXt | undefined)?.print();
     }
 
     /**
@@ -312,6 +314,6 @@ class PNG {
     }
 }
 
-let png = new PNG('IMG_1655.PNG');
+let png = new PNG('test_files/IMG_1655.PNG');
 
-png.writeDataFile('test.json');
+png.writeDataFile('test_files/test.json');

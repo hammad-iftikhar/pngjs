@@ -21,3 +21,11 @@ export function readBitsBE(buffer: Buffer, bitOffset: number, bitLength: number)
 
     return result;
 }
+
+export function stringUntilNull(buffer: Buffer, startIndex: number): { text: string, index: number } {
+    let index = buffer.indexOf(0, startIndex);
+
+    if (index === -1) index = buffer.length; // no terminator: the string runs to the end
+
+    return { text: buffer.toString('utf-8', startIndex, index), index };
+}
