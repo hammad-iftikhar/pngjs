@@ -21,3 +21,7 @@ export enum FilterType {
     Average = 3,
     Paeth = 4
 };
+
+export enum TextCompressionMethod {
+    Deflate = 0
+}

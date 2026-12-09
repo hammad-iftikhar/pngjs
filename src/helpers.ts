@@ -22,10 +22,10 @@ export function readBitsBE(buffer: Buffer, bitOffset: number, bitLength: number)
     return result;
 }
 
-export function stringUntilNull(buffer: Buffer, startIndex: number): { text: string, index: number } {
+export function stringUntilNull(buffer: Buffer, startIndex: number, encoding: BufferEncoding = 'utf-8'): { text: string, index: number } {
     let index = buffer.indexOf(0, startIndex);
 
     if (index === -1) index = buffer.length; // no terminator: the string runs to the end
 
-    return { text: buffer.toString('utf-8', startIndex, index), index };
+    return { text: buffer.toString(encoding, startIndex, index), index };
 }

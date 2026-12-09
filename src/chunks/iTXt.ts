@@ -1,11 +1,9 @@
 import { stringUntilNull } from "../helpers.js";
-import Chunk from "./Chunk.js";
+import ZText from "./ZText.js";
 
-export default class iTXt extends Chunk {
+export default class iTXt extends ZText {
 
     public keyword: string = "";
-    public compressionFlag: number;
-    public compressionMethod: number;
     public languageTag: string = "";
     public translatedKeyword: string = "";
     public text: string = "";
@@ -15,15 +13,15 @@ export default class iTXt extends Chunk {
 
         let currentIndex = 0;
 
-        let result = stringUntilNull(this.data, currentIndex);
+        let result = stringUntilNull(this.data, currentIndex, 'latin1');
 
         this.keyword = result.text;
         currentIndex = ++result.index;
 
-        this.compressionFlag = this.data.at(currentIndex)!;
+        const compressionFlag = this.data.at(currentIndex)!;
         currentIndex++;
 
-        this.compressionMethod = this.data.at(currentIndex)!;
+        const compressionMethod = this.data.at(currentIndex)!;
         currentIndex++;
 
         result = stringUntilNull(this.data, currentIndex);
@@ -36,17 +34,17 @@ export default class iTXt extends Chunk {
         this.translatedKeyword = result.text;
         currentIndex = ++result.index;
 
-        result = stringUntilNull(this.data, currentIndex);
-
-        this.text = result.text;
-        currentIndex = result.index;
+        if (compressionFlag == 1) {
+            this.text = this.decompress(compressionMethod, this.data.subarray(currentIndex));
+        } else {
+            result = stringUntilNull(this.data, currentIndex);
+            this.text = result.text;
+        }
     }
 
     override print() {
         super.print();
         console.log(`Keyword: ${this.keyword}`);
-        console.log(`Compression Flag: ${this.compressionFlag}`);
-        console.log(`Compression Method: ${this.compressionMethod}`);
         console.log(`Language Tag: ${this.languageTag}`);
         console.log(`Translated Keyword: ${this.translatedKeyword}`);
         console.log(`Text: ${this.text}`);
