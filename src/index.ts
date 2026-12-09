@@ -206,14 +206,16 @@ class PNG {
         return rawData;
     }
 
-    public getPixels(): Map<number, number[]> {
+    /**
+     * Get the pixel data from the image.
+     * @returns {number[][]} The pixel data.
+     */
+    public getPixels(): number[][] {
 
         const imageData = this.getImageData(),
-            pixelData = new Map<number, number[]>();
+            pixelData: number[][] = [];
 
         let currentIndex = 0;
-
-        const indexer = new Indexer(this.height);
 
         let PLTE = this.chunks.get('PLTE') as PLTE;
 
@@ -258,7 +260,7 @@ class PNG {
                     currentIndex += (this.bitDepth * 4);
                 }
 
-                pixelData.set(indexer.pack(x, y), data);
+                pixelData.push(data);
             }
         }
 
