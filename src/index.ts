@@ -1,7 +1,7 @@
 import fs from 'fs';
 import { createChunk, Chunk, IHDR, PLTE } from './chunks/index.js';
 import { ColorType, FilterType, InterlaceMethod } from './types.js';
-import { Indexer, readBitsBE } from './helpers.js';
+import { readBitsBE } from './helpers.js';
 import { CHANNELS } from './constants.js';
 import zlib from 'zlib';
 

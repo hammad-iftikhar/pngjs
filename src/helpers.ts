@@ -21,28 +21,3 @@ export function readBitsBE(buffer: Buffer, bitOffset: number, bitLength: number)
 
     return result;
 }
-
-interface Index {
-    x: number
-    y: number
-}
-
-export class Indexer {
-
-    private maxY: number;
-
-    constructor(maxY: number) {
-        this.maxY = maxY;
-    }
-
-    pack(x: number, y: number): number {
-        return x * (this.maxY + 1) + y
-    }
-
-    unpack(index: number): Index {
-        return {
-            x: Math.floor(index / (this.maxY + 1)),
-            y: index % (this.maxY + 1)
-        }
-    }
-}
